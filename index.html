@@ -79,6 +79,8 @@ table.sheet{width:100%;border-collapse:collapse;background:var(--panel);font-var
 .version{margin:22px 0 0;font:600 10.5px var(--f-label);letter-spacing:.08em;color:var(--muted);text-align:right}
 .formula{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0}
 input[type=file]{display:none}
+/* Demérito en Datos UU: solo el texto en rojo (excepción pedida a la paleta azul/blanco); el fondo es el de las demás filas */
+.sheet tr.dem th,.sheet tr.dem td{color:#c62828;font-weight:700}
 /* UU en stock mismo modelo y versión */
 .mismos{margin-top:26px}
 .mis-cap{background:var(--brand);color:var(--brand-ink);font:800 13px var(--f-label);letter-spacing:.1em;text-transform:uppercase;padding:6px;text-align:center;border:2px solid var(--fg);border-bottom:0}
@@ -149,6 +151,7 @@ input[type=file]{display:none}
           <tr class="new"><th>Estado logístico</th><td id="d_estlog"></td></tr>
           <tr class="new"><th>Estado venta</th><td id="d_estventa"></td></tr>
           <tr class="new"><th>Ubicación</th><td id="d_ubic"></td></tr>
+          <tr class="dem"><th>Demérito</th><td id="d_dem"></td></tr>
         </tbody>
       </table>
       <div class="legend"><span><i></i>Celdas editables</span></div>
@@ -235,8 +238,8 @@ input[type=file]{display:none}
     </div>
   </section>
 
-  <!-- VERSION 2026-12-09.1 -->
-  <p class="version">VERSION 2026-12-09.1</p>
+  <!-- VERSION 2026-12-09.2 -->
+  <p class="version">VERSION 2026-12-09.2</p>
 </div>
 
 <!--INVENTARIO-INICIO-->
@@ -2129,7 +2132,7 @@ VKCK56;JETOUR;DASHING;1.6T GDI LIMITED 4X2 DCT AT 5P;34;II. 30-60;Muy Alta;0;20;
       map.set(pat,{pat,marca:g('marca'),modelo:g('modelo'),version:g('version'),dps:g('dps'),aging:g('aging'),catman:g('catman'),
         leads:g('leads'),dsp:g('dsp'),origen:g('origen'),km:g('km')===''?'':n('km'),lista:n('lista'),cc:n('cc'),costo:n('costo'),
         estlog:g('estlog'),estventa:g('estventa'),ubic:g('ubic'),conces:g('conces'),anio:g('anio'),
-        dem:g('dem')==='' ? null : n('dem')});
+        dem:idx.dem<0 ? undefined : g('dem')==='' ? null : n('dem')});
       if(g('fecha') > fecha) fecha = g('fecha');
     }
     return {map, fecha};
@@ -2269,6 +2272,8 @@ VKCK56;JETOUR;DASHING;1.6T GDI LIMITED 4X2 DCT AT 5P;34;II. 30-60;Muy Alta;0;20;
     set('d_km', (u.km===''||u.km==null) ? '' : nf.format(u.km)+' km');
     set('d_dps',u.dps); set('d_aging',u.aging); set('d_catman',u.catman); set('d_leads',u.leads||'0');
     set('d_dsp', u.dsp!=='' ? u.dsp+' días' : ''); set('d_origen',u.origen);
+    // Demérito: vacío o 0 se muestra $0; sin la columna en el inventario (u.dem undefined), "—"
+    $('d_dem').textContent = u.dem===undefined ? '—' : '$'+money(u.dem||0);
     const estado = (id, v) => {
       const s = (v||'').trim(), k = norm(s);
       const cls = (k==='en sucursal' || k==='disponible') ? ' ok' : k==='en transito' ? ' transito' : '';
