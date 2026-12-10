@@ -243,8 +243,8 @@ input[type=file]{display:none}
     </div>
   </section>
 
-  <!-- VERSION 2026-12-09.3 -->
-  <p class="version">VERSION 2026-12-09.3</p>
+  <!-- VERSION 2026-12-10.1 -->
+  <p class="version">VERSION 2026-12-10.1</p>
 </div>
 
 <!--INVENTARIO-INICIO-->
@@ -2322,14 +2322,22 @@ H;U;9031;9031
   }
   async function leerMasReciente(){
     setSource('', 'Leyendo la carpeta '+esc(carpeta.name)+'…');
-    let mejor = null;
+    // Rápido: primero se elige por la fecha del nombre (sin abrir nada) y solo se abren los archivos de esa fecha
+    let cands = [], top = -1;
     for await (const h of carpeta.values()){
       if(h.kind!=='file' || !/\.(csv|xlsx|xls)$/i.test(h.name) || h.name.startsWith('~$') || h.name.startsWith('.')) continue;
-      const f = await h.getFile();
-      const fn = fechaNombre(f.name), fm = mejor ? fechaNombre(mejor.name) : -1;
-      if(!mejor || fn > fm || (fn === fm && f.lastModified > mejor.lastModified)) mejor = f;
+      const fn = fechaNombre(h.name);
+      if(fn > top){ top = fn; cands = [h]; } else if(fn === top) cands.push(h);
     }
+    let mejor = null;
+    for(const h of cands){ const f = await h.getFile(); if(!mejor || f.lastModified > mejor.lastModified) mejor = f; }
     if(!mejor){ setSource('warn','La carpeta '+esc(carpeta.name)+' no tiene archivos .csv ni .xlsx.'); return; }
+    // Si es el mismo archivo que ya viene incluido en la página, no se vuelve a leer
+    const inc = $('inventarioIncluido'), sello = inc ? (inc.dataset.sello||'').split('|') : [];
+    if(rows.size && sello[0]===mejor.name && +sello[3]===mejor.size && Math.abs((sello[1]-621355968e9)/1e4 - mejor.lastModified) < 3000){
+      setSource('ok', $('sourceText').innerHTML.replace(/ · (incluido en la página|es el más reciente de la carpeta .*)$/,'') + ' · es el más reciente de la carpeta '+esc(carpeta.name));
+      return;
+    }
     await leerArchivo(mejor, 'carpeta '+esc(carpeta.name)+' · guardado el '+fmtFecha(new Date(mejor.lastModified).toISOString()));
   }
   async function conectar(){
